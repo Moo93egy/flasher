@@ -13,7 +13,7 @@
       "image": "docs/screenshots/map.png",
       "source": {
         "kind": "release",
-        "tested_version": "0.2.1",
+        "tested_version": "0.6.0",
         "options": [
           {
             "id": "install",
