@@ -1,0 +1,55 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * *"   # picks up new releases and packages
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r tools/requirements.txt
+      - name: Reuse firmware built from the same commits
+        id: pio
+        uses: actions/cache@v4
+        with:
+          path: pio-out
+          key: pio-${{ hashFiles('catalog.json', 'tools/build_pio.sh', 'tools/requirements.txt') }}
+      - if: steps.pio.outputs.cache-hit != 'true'
+        run: tools/build_pio.sh pio-out
+      - run: python tools/test_images.py
+      - run: python tools/build.py --pio pio-out
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    # GitHub Pages needs a public repository on the free plan, so this waits until the repository is public.
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOO's apps and firmware</title>
+<meta name="description" content="Flash ESP32 boards from the browser, and download apps for the Cardputer Zero and reMarkable 2.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="ewt/install-button.js"></script>
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the apps</a>
+<header>
+  <h1>MOO's apps and firmware</h1>
+  <p>Pick the device you have. ESP32 boards are flashed straight from this page over USB, everything else is a download.</p>
+  <nav aria-label="Devices">
+    <div><h2>Flash from here</h2>{{FIRMWARE_NAV}}</div>
+    <div><h2>Download</h2><a href="#cardputer-zero">M5Stack Cardputer Zero</a><a href="#stamplc-runtime">StamPLC tools for Windows</a><a href="#remarkable">reMarkable 2</a></div>
+  </nav>
+</header>
+<main id="main">
+  <section id="flash">
+    <h2>Flash an ESP32 board</h2>
+    <p class="lead">Use Chrome, Edge or Firefox on a computer. Tick the box for your board, press Flash and choose its port. The installer stops if the chip is a different type, but two boards with the same chip look alike to it, so check the name first.</p>
+    <p class="lead unsupported" hidden>This browser can't reach USB boards. Open this page in a current Chrome, Edge or Firefox on a computer, or download the files under "Files and addresses" and use esptool.</p>
+    {{FIRMWARE}}
+  </section>
+  <section id="cardputer-zero">
+    <h2>Cardputer Zero apps</h2>
+    <p class="lead">{{ZERO_COUNT}} apps. Copy the command and paste it into a terminal on the Cardputer Zero; the same command updates an older version. Apps marked "In the store" can also be installed from the store app.</p>
+    {{ZERO}}
+  </section>
+  <section id="remarkable">
+    <h2>reMarkable 2</h2>
+    {{REMARKABLE}}
+  </section>
+  <section id="source">
+    <h2>Source only</h2>
+    <ul class="source">{{SOURCE_ONLY}}</ul>
+  </section>
+  <section id="help">
+    <h2>If flashing fails</h2>
+    <dl>
+      <dt>The board isn't in the list of ports</dt><dd>Try another cable, since many only charge. Then hold BOOT (G0 on a Cardputer) while you plug the board in.</dd>
+      <dt>"Failed to initialize"</dt><dd>Put the board in download mode: hold BOOT, press and release RESET, let go of BOOT, and press Flash again. Close any serial monitor that uses the port.</dd>
+      <dt>The screen stays dark afterwards</dt><dd>Press RESET, or unplug the board and plug it back in.</dd>
+      <dt>Writing stopped halfway</dt><dd>Nothing is broken for good. The chip's own loader can't be overwritten, so go into download mode and flash again.</dd>
+    </dl>
+  </section>
+</main>
+<footer>
+  <p>Built {{DATE}} from the public repositories of <a href="https://github.com/{{OWNER}}">{{OWNER}}</a>. Every file is checked against its published checksum where there is one. <a href="https://github.com/{{OWNER}}/flasher">Source of this page</a>.</p>
+  <p>Unofficial. Not affiliated with M5Stack, Seeed Studio, Espressif or reMarkable. Flashing uses <a href="https://github.com/esphome/esp-web-tools">ESP Web Tools</a> (Apache 2.0). Each app's licence is in its repository.</p>
+</footer>
+<div id="said" role="status" class="vh"></div>
+</body>
+</html>
