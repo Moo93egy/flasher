@@ -86,7 +86,7 @@
       "text": "Shows your Windows PC's CPU load on a tiny OLED over Wi-Fi.",
       "repo": "PC-CPU-display",
       "image": "docs/images/cpu-screen.jpg",
-      "source": { "kind": "pio", "path": ".", "env": "esp32-c3-oled", "ref": "214c655" },
+      "source": { "kind": "pio", "path": ".", "env": "esp32-c3-oled", "platform": "espressif32@9.0.0", "ref": "214c655" },
       "steps": [
         "Connect the board by USB. If it isn't found, hold BOOT while you plug it in.",
         "After flashing, set up Wi-Fi from your phone, then install the Windows sender from the display's own page."
