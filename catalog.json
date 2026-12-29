@@ -1,156 +1,403 @@
 {
-  "owner": "Moo93egy",
-  "firmware": [
-    {
-      "id": "beyond-earth-sticky",
-      "name": "Beyond Earth",
-      "board": "Seeed reTerminal Sticky",
-      "board_check": "a Seeed reTerminal Sticky",
-      "chip": "ESP32-S3",
-      "flash_mb": 16,
-      "text": "A small civilization that lives on e-paper: towns, rivals, sciences, and eight ways to win.",
-      "repo": "beyond-earth-sticky",
-      "image": "docs/screenshots/map.png",
-      "source": {
-        "kind": "release",
-        "tested_version": "0.6.0",
-        "options": [
-          {
-            "id": "install",
-            "label": "Install",
-            "note": "Replaces the firmware on the device and resets its settings. A world saved by Beyond Earth 0.1.1 or later is kept.",
-            "parts": [{ "asset": "beyond-earth-sticky-{version}.bin", "offset": "0x0" }],
-            "keeps": ["be_world"]
-          }
-        ]
-      },
-      "warn_untested": "A world played in {latest} does not open in {tested}.",
-      "steps": [
-        "Connect the Sticky by USB-C with a cable that carries data."
-      ]
-    },
-    {
-      "id": "stamplc-runtime",
-      "name": "StamPLC runtime",
-      "board": "M5Stack StamPLC",
-      "board_check": "an M5Stack StamPLC with no machine connected to its relays",
-      "chip": "ESP32-S3",
-      "flash_mb": 8,
-      "text": "Turns the StamPLC into an IEC 61131-3 controller with Modbus RTU and TCP, CAN and MQTT. RS485 and CAN are tested in the simulator only so far.",
-      "repo": "Stamplc-DCS",
-      "readme": "runtime/README.md",
-      "image": "engineering/docs/screenshots/08-ladder-live.png",
-      "image_alt": "A ladder program running in StamPLC Engineering",
-      "source": {
-        "kind": "release",
-        "options": [
-          {
-            "id": "fresh",
-            "label": "First install",
-            "note": "For a board that has never run this runtime. Clears Wi-Fi credentials, settings and RETAIN values.",
-            "parts": [{ "asset": "stamplc-runtime-{version}-full.bin", "offset": "0x0" }],
-            "keeps": []
-          },
-          {
-            "id": "update",
-            "label": "Update",
-            "note": "Keeps Wi-Fi, settings, RETAIN values and the stored program, as long as you leave \"Erase device\" unticked.",
-            "parts": [
-              { "asset": "stamplc-runtime-{version}-full.bin", "offset": "0x0", "slice": ["0x0", "0x8000"], "name": "bootloader" },
-              { "asset": "stamplc-runtime-{version}-partitions.bin", "offset": "0x8000" },
-              { "asset": "stamplc-runtime-{version}-boot_app0.bin", "offset": "0xe000" },
-              { "asset": "stamplc-runtime-{version}-app.bin", "offset": "0x10000" }
-            ],
-            "keeps": ["nvs", "plcret", "littlefs"]
-          }
-        ]
-      },
-      "steps": [
-        "Connect the StamPLC by USB-C.",
-        "Hold RESET/BOOT until the red LED lights, then let go.",
-        "After flashing, press RESET."
-      ],
-      "downloads": [
-        { "label": "StamPLC Engineering for Windows", "asset": "StamPLC-Engineering-{version}-win-x64.zip" },
-        { "label": "StamPLC Operator for Windows", "asset": "StamPLC-Operator-{version}-win-x64.zip" }
-      ],
-      "downloads_note": "Unzip and run. The Windows programs are not code-signed, so SmartScreen may warn on first start."
-    },
-    {
-      "id": "pc-cpu-display",
-      "name": "PC CPU Display",
-      "board": "ESP32-C3 with 0.42\" OLED",
-      "board_check": "an ESP32-C3 board with the built-in 0.42\" OLED",
-      "chip": "ESP32-C3",
-      "flash_mb": 4,
-      "text": "Shows your Windows PC's CPU load on a tiny OLED over Wi-Fi.",
-      "repo": "PC-CPU-display",
-      "image": "docs/images/cpu-screen.jpg",
-      "source": { "kind": "pio", "path": ".", "env": "esp32-c3-oled", "platform": "espressif32@9.0.0", "ref": "214c655" },
-      "steps": [
-        "Connect the board by USB. If it isn't found, hold BOOT while you plug it in.",
-        "After flashing, set up Wi-Fi from your phone, then install the Windows sender from the display's own page."
-      ]
-    },
-    {
-      "id": "cardping-multi",
-      "name": "CardPing Multi",
-      "board": "M5Stack Cardputer",
-      "board_check": "an M5Stack Cardputer (not the Cardputer Zero)",
-      "chip": "ESP32-S3",
-      "flash_mb": 8,
-      "text": "Ping pong for two Cardputers on the same Wi-Fi. Put the same version on both. Known bug: Esc doesn't pause the game.",
-      "repo": "CardPing_Multi",
-      "source": { "kind": "pio", "path": "Pong_Multi", "env": "m5stack-cardputer", "ref": "49deb6c" },
-      "steps": [
-        "Connect the Cardputer by USB-C and switch it on. If it isn't found, hold G0 while you plug it in."
-      ]
-    }
-  ],
-  "zero": {
-    "repo": "cardputer-zero-apps",
-    "groups": [
-      { "name": "Media", "apps": [
-        { "pkg": "podshelf", "name": "PodShelf", "dir": "podshelf", "image": "4-player.png" },
-        { "pkg": "finch-jellyfin", "name": "Finch", "dir": "jellyfin", "image": "03-home.png" },
-        { "pkg": "iptv-smartzeros", "name": "IPTV SmartZeros", "dir": "iptv", "image": "02-dashboard.png" },
-        { "pkg": "zlc", "name": "ZLC", "dir": "zlc", "image": "02-player.png" },
-        { "pkg": "cloudstream-zr", "name": "CloudStream ZR", "dir": "cloudstream-zr", "image": "01-home.png" }
-      ]},
-      { "name": "Games", "apps": [
-        { "pkg": "cardping", "name": "CardPing", "dir": "cardping", "image": "01-play.png" },
-        { "pkg": "beyond-earth", "name": "Beyond Earth", "dir": "beyond-earth", "image": "04-map.png" },
-        { "pkg": "dirt-duel", "name": "Dirt Duel", "dir": "dirt-duel", "image": "01-battle.png" },
-        { "pkg": "zerokick", "name": "ZeroKick", "dir": "soccer", "image": "01-play.png" }
-      ]},
-      { "name": "Tools", "apps": [
-        { "pkg": "proxzero", "name": "ProxZero", "dir": "proxmox", "image": "02-summary.png" },
-        { "pkg": "keezero", "name": "KeeZero", "dir": "keepass", "image": "groups.png" },
-        { "pkg": "zeroshark", "name": "ZeroShark", "dir": "zeroshark", "image": "02-packets.png" },
-        { "pkg": "fieldrack", "name": "FieldRack", "dir": "fieldrack", "image": "05-values.png" },
-        { "pkg": "zerorouter", "name": "ZeroRouter", "dir": "router", "image": "01-home.png" },
-        { "pkg": "zutty-zero", "name": "Zutty", "dir": "zutty", "image": "02-serial.png" },
-        { "pkg": "sitebox", "name": "SiteBox", "dir": "sitebox", "image": "01-home.png" },
-        { "pkg": "esp32flasher", "name": "ESP32Flasher", "dir": "esp32flasher", "image": "02-board.png" },
-        { "pkg": "labdash", "name": "LabDash", "dir": "homelab-dashboard", "image": "dashboard.png" },
-        { "pkg": "zerolink", "name": "ZeroLink", "dir": "companion", "image": "02-info.png", "extra": { "label": "Android app", "file": "ZeroLink.apk" } }
-      ]}
-    ],
-    "skip": ["portalpass"]
+ "owner": "Moo93egy",
+ "devices": [
+  {
+   "id": "sticky",
+   "name": "reTerminal Sticky",
+   "maker": "Seeed Studio",
+   "hint": "E-paper touch screen with three buttons",
+   "art": "sticky"
   },
-  "remarkable": {
-    "repo": "rm2-companion",
-    "name": "rm2-companion",
-    "image": "docs/images/home-widgets.jpg",
-    "text": "AI Chat button, home screen widgets and a dashboard sleep screen for the reMarkable 2, built on XOVI. Pre-release.",
-    "assets": [
-      { "label": "Easy installer (Windows, Mac, Linux)", "asset": "rm2-companion-easy.zip" },
-      { "label": "Package for reManager or a terminal", "asset": "rm2-companion.tar.gz" }
+  {
+   "id": "stamplc",
+   "name": "StamPLC",
+   "maker": "M5Stack",
+   "hint": "DIN rail box with relays and a small screen",
+   "art": "stamplc"
+  },
+  {
+   "id": "cardputer-zero",
+   "name": "Cardputer Zero",
+   "maker": "M5Stack",
+   "hint": "The Linux one, with HDMI and Ethernet",
+   "art": "cardputer-zero"
+  },
+  {
+   "id": "cardputer",
+   "name": "Cardputer",
+   "maker": "M5Stack",
+   "hint": "The ESP32 one, card size with a keyboard",
+   "art": "cardputer"
+  },
+  {
+   "id": "c3-oled",
+   "name": "ESP32-C3 with 0.42\" OLED",
+   "maker": "ABRobot and others",
+   "hint": "Thumb-size board with a tiny screen",
+   "art": "c3"
+  },
+  {
+   "id": "remarkable",
+   "name": "reMarkable 2",
+   "maker": "reMarkable",
+   "hint": "Paper tablet",
+   "art": "remarkable"
+  },
+  {
+   "id": "mosaico",
+   "name": "ESP-Mosaico",
+   "maker": "Espressif",
+   "hint": "Square touch screen, ESP32-S31",
+   "art": "mosaico"
+  }
+ ],
+ "firmware": [
+  {
+   "id": "beyond-earth-sticky",
+   "name": "Beyond Earth",
+   "chip": "ESP32-S3",
+   "flash_mb": 16,
+   "text": "A small civilization that lives on e-paper: towns, rivals, sciences, and eight ways to win.",
+   "repo": "beyond-earth-sticky",
+   "image": "docs/screenshots/map.png",
+   "source": {
+    "kind": "release",
+    "tested_version": "0.6.0",
+    "options": [
+     {
+      "id": "install",
+      "label": "Beyond Earth",
+      "note": "Replaces what is on the device and resets its settings. A world saved by Beyond Earth 0.1.1 or later is kept.",
+      "parts": [
+       {
+        "asset": "beyond-earth-sticky-{version}.bin",
+        "offset": "0x0"
+       }
+      ],
+      "keeps": [
+       "be_world"
+      ]
+     }
     ]
+   },
+   "warn_untested": "A world played in {latest} does not open in {tested}.",
+   "device": "sticky",
+   "connect": [
+    "Plug the Sticky into this computer with a USB-C cable that carries data."
+   ],
+   "after": [
+    "The Sticky restarts and shows the title.",
+    "E-paper is slow: give the first picture a few seconds."
+   ]
   },
-  "source_only": [
-    { "name": "Beyond Earth for ESP-Mosaico", "repo": "esp-mosaico-beyond-earth", "why": "The board installs apps through its own Vibe Mode, not at a flash address, and no package is published yet. Flashing it like other ESP32 boards would overwrite its bootloader." },
-    { "name": "AI Notes for ESP-Mosaico", "repo": "esp-mosaico-ai-notes", "why": "Same board, same reason: build it and install it through Vibe Mode." },
-    { "name": "MP3 player for Cardputer ADV", "repo": "CardPuter_Mp3_Adv", "why": "Source only for now: no build is published." }
-  ]
+  {
+   "id": "stamplc-runtime",
+   "name": "StamPLC runtime",
+   "chip": "ESP32-S3",
+   "flash_mb": 8,
+   "text": "Turns the StamPLC into an IEC 61131-3 controller with Modbus RTU and TCP, CAN and MQTT. RS485 and CAN are tested in the simulator only so far.",
+   "repo": "Stamplc-DCS",
+   "readme": "runtime/README.md",
+   "image": "engineering/docs/screenshots/08-ladder-live.png",
+   "image_alt": "A ladder program running in StamPLC Engineering",
+   "source": {
+    "kind": "release",
+    "options": [
+     {
+      "id": "fresh",
+      "label": "No, this is the first time",
+      "note": "Installs everything fresh. Clears Wi-Fi, settings and RETAIN values.",
+      "parts": [
+       {
+        "asset": "stamplc-runtime-{version}-full.bin",
+        "offset": "0x0"
+       }
+      ],
+      "keeps": []
+     },
+     {
+      "id": "update",
+      "label": "Yes, update it",
+      "note": "Keeps Wi-Fi, settings, RETAIN values and the stored program.",
+      "parts": [
+       {
+        "asset": "stamplc-runtime-{version}-full.bin",
+        "offset": "0x0",
+        "slice": [
+         "0x0",
+         "0x8000"
+        ],
+        "name": "bootloader"
+       },
+       {
+        "asset": "stamplc-runtime-{version}-partitions.bin",
+        "offset": "0x8000"
+       },
+       {
+        "asset": "stamplc-runtime-{version}-boot_app0.bin",
+        "offset": "0xe000"
+       },
+       {
+        "asset": "stamplc-runtime-{version}-app.bin",
+        "offset": "0x10000"
+       }
+      ],
+      "keeps": [
+       "nvs",
+       "plcret",
+       "littlefs"
+      ]
+     }
+    ]
+   },
+   "downloads": [
+    {
+     "label": "StamPLC Engineering for Windows",
+     "asset": "StamPLC-Engineering-{version}-win-x64.zip"
+    },
+    {
+     "label": "StamPLC Operator for Windows",
+     "asset": "StamPLC-Operator-{version}-win-x64.zip"
+    }
+   ],
+   "downloads_note": "Engineering is where you write the PLC program, Operator is the screen for running it. Unzip and start. They are not code-signed, so Windows may warn on first start.",
+   "device": "stamplc",
+   "question": "Has this StamPLC run this firmware before?",
+   "connect": [
+    "Disconnect any machine wired to the relays.",
+    "Plug the StamPLC into this computer by USB-C.",
+    "Hold RESET/BOOT until the red LED lights, then let go."
+   ],
+   "after": [
+    "Press RESET.",
+    "A new board shows NO PROGRAM and its name, StamPLC-XXXX."
+   ],
+   "downloads_title": "Programs for your PC"
+  },
+  {
+   "id": "pc-cpu-display",
+   "name": "PC CPU Display",
+   "chip": "ESP32-C3",
+   "flash_mb": 4,
+   "text": "Shows your Windows PC's CPU load on a tiny OLED over Wi-Fi.",
+   "repo": "PC-CPU-display",
+   "image": "docs/images/cpu-screen.jpg",
+   "source": {
+    "kind": "pio",
+    "path": ".",
+    "env": "esp32-c3-oled",
+    "platform": "espressif32@9.0.0",
+    "ref": "214c655"
+   },
+   "device": "c3-oled",
+   "connect": [
+    "Plug the board into this computer by USB. If it isn't found later, hold BOOT while you plug it in."
+   ],
+   "after": [
+    "On your phone, join the Wi-Fi PC-CPU-Setup with the password cpu-display-42, and enter your home Wi-Fi on the page that opens.",
+    "The display then shows its address. On your PC, open that address followed by /sender and run the file it downloads."
+   ]
+  },
+  {
+   "id": "cardping-multi",
+   "name": "CardPing Multi",
+   "chip": "ESP32-S3",
+   "flash_mb": 8,
+   "text": "Ping pong for two Cardputers on the same Wi-Fi. Put the same version on both. Known bug: Esc doesn't pause the game.",
+   "repo": "CardPing_Multi",
+   "source": {
+    "kind": "pio",
+    "path": "Pong_Multi",
+    "env": "m5stack-cardputer",
+    "ref": "49deb6c"
+   },
+   "device": "cardputer",
+   "connect": [
+    "Switch the Cardputer on and plug it into this computer by USB-C. If it isn't found later, hold G0 while you plug it in."
+   ],
+   "after": [
+    "Pick your Wi-Fi and enter a name.",
+    "Flash the second Cardputer the same way. Then one hosts (H) and the other joins (J)."
+   ]
+  }
+ ],
+ "zero": {
+  "repo": "cardputer-zero-apps",
+  "groups": [
+   {
+    "name": "Media",
+    "apps": [
+     {
+      "pkg": "podshelf",
+      "name": "PodShelf",
+      "dir": "podshelf",
+      "image": "4-player.png"
+     },
+     {
+      "pkg": "finch-jellyfin",
+      "name": "Finch",
+      "dir": "jellyfin",
+      "image": "03-home.png"
+     },
+     {
+      "pkg": "iptv-smartzeros",
+      "name": "IPTV SmartZeros",
+      "dir": "iptv",
+      "image": "02-dashboard.png"
+     },
+     {
+      "pkg": "zlc",
+      "name": "ZLC",
+      "dir": "zlc",
+      "image": "02-player.png"
+     },
+     {
+      "pkg": "cloudstream-zr",
+      "name": "CloudStream ZR",
+      "dir": "cloudstream-zr",
+      "image": "01-home.png"
+     }
+    ]
+   },
+   {
+    "name": "Games",
+    "apps": [
+     {
+      "pkg": "cardping",
+      "name": "CardPing",
+      "dir": "cardping",
+      "image": "01-play.png"
+     },
+     {
+      "pkg": "beyond-earth",
+      "name": "Beyond Earth",
+      "dir": "beyond-earth",
+      "image": "04-map.png"
+     },
+     {
+      "pkg": "dirt-duel",
+      "name": "Dirt Duel",
+      "dir": "dirt-duel",
+      "image": "01-battle.png"
+     },
+     {
+      "pkg": "zerokick",
+      "name": "ZeroKick",
+      "dir": "soccer",
+      "image": "01-play.png"
+     }
+    ]
+   },
+   {
+    "name": "Tools",
+    "apps": [
+     {
+      "pkg": "proxzero",
+      "name": "ProxZero",
+      "dir": "proxmox",
+      "image": "02-summary.png"
+     },
+     {
+      "pkg": "keezero",
+      "name": "KeeZero",
+      "dir": "keepass",
+      "image": "groups.png"
+     },
+     {
+      "pkg": "zeroshark",
+      "name": "ZeroShark",
+      "dir": "zeroshark",
+      "image": "02-packets.png"
+     },
+     {
+      "pkg": "fieldrack",
+      "name": "FieldRack",
+      "dir": "fieldrack",
+      "image": "05-values.png"
+     },
+     {
+      "pkg": "zerorouter",
+      "name": "ZeroRouter",
+      "dir": "router",
+      "image": "01-home.png"
+     },
+     {
+      "pkg": "zutty-zero",
+      "name": "Zutty",
+      "dir": "zutty",
+      "image": "02-serial.png"
+     },
+     {
+      "pkg": "sitebox",
+      "name": "SiteBox",
+      "dir": "sitebox",
+      "image": "01-home.png"
+     },
+     {
+      "pkg": "esp32flasher",
+      "name": "ESP32Flasher",
+      "dir": "esp32flasher",
+      "image": "02-board.png"
+     },
+     {
+      "pkg": "labdash",
+      "name": "LabDash",
+      "dir": "homelab-dashboard",
+      "image": "dashboard.png"
+     },
+     {
+      "pkg": "zerolink",
+      "name": "ZeroLink",
+      "dir": "companion",
+      "image": "02-info.png",
+      "extra": {
+       "label": "Android app",
+       "file": "ZeroLink.apk"
+      }
+     }
+    ]
+   }
+  ],
+  "skip": [
+   "portalpass"
+  ],
+  "device": "cardputer-zero"
+ },
+ "remarkable": {
+  "repo": "rm2-companion",
+  "name": "rm2-companion",
+  "image": "docs/images/home-widgets.jpg",
+  "text": "AI Chat button, home screen widgets and a dashboard sleep screen for the reMarkable 2, built on XOVI. Pre-release.",
+  "assets": [
+   {
+    "label": "Easy installer (Windows, Mac, Linux)",
+    "asset": "rm2-companion-easy.zip"
+   },
+   {
+    "label": "Package for reManager or a terminal",
+    "asset": "rm2-companion.tar.gz"
+   }
+  ],
+  "device": "remarkable"
+ },
+ "source_only": [
+  {
+   "name": "Beyond Earth for ESP-Mosaico",
+   "repo": "esp-mosaico-beyond-earth",
+   "why": "The board installs apps through its own Vibe Mode, not at a flash address, and no package is published yet. Flashing it like other ESP32 boards would overwrite its bootloader.",
+   "device": "mosaico"
+  },
+  {
+   "name": "AI Notes for ESP-Mosaico",
+   "repo": "esp-mosaico-ai-notes",
+   "why": "Same board, same reason: build it and install it through Vibe Mode.",
+   "device": "mosaico"
+  },
+  {
+   "name": "MP3 player for Cardputer ADV",
+   "repo": "CardPuter_Mp3_Adv",
+   "why": "Source only for now: no build is published.",
+   "device": "cardputer"
+  }
+ ]
 }

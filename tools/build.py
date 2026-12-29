@@ -134,40 +134,70 @@ def from_pio(fw, pio):
     parts = [(n + ".bin", o, (folder / (n + ".bin")).read_bytes())
              for n, o in (("bootloader", images.BOOTLOADER_AT[fw["chip"]]), ("partitions", 0x8000), ("boot_app0", 0xE000), ("firmware", 0x10000))]
     w = write_option(fw, fw["source"]["ref"], "install", parts, ["nvs"])
-    return [{**w, "label": "Install", "version": version, "state": "Built from the public source by this site, not yet tried on a board from here",
+    return [{**w, "label": fw["name"] + ",", "version": version, "state": "Built from the public source by this site, not yet tried on a board from here",
              "note": "Replaces the firmware on the board. Saved Wi-Fi settings are kept, as long as you leave \"Erase device\" unticked."}], []
 
 
-def firmware_card(fw, pio):
+def steps(items):
+    return "<ul>" + "".join(f"<li>{esc(i)}</li>" for i in items) + "</ul>"
+
+
+def firmware_card(fw, pio, device):
     options, links = from_release(fw) if fw["source"]["kind"] == "release" else from_pio(fw, pio)
-    several = len({o["version"] for o in options}) > 1
-    e = [f'<article class="fw" id="{fw["id"]}">']
-    if fw.get("image"):
-        alt = fw.get("image_alt", f"{fw['name']} running")
-        e.append(f'<img class="shot" {picture(fw["repo"], fw["image"], fw["id"])} alt="{esc(alt)}" loading="lazy">')
-    else:
-        e.append(f'<div class="shot blank" aria-hidden="true">{esc(fw["name"])}</div>')
+    releases_differ = len({o["version"] for o in options}) > 1
+    many = len(options) > 1
+    e = [f'<article class="fw" id="{fw["id"]}"><div class="intro"><div><h3>{esc(fw["name"])}</h3><p>{esc(fw["text"])}</p>']
     repo = f"https://github.com/{OWNER}/{fw['repo']}"
     readme = f"{repo}/blob/HEAD/{fw['readme']}" if "readme" in fw else f"{repo}#readme"
-    e.append(f'<div class="body"><p class="board">{esc(fw["board"])}<span>{fw["chip"]}</span></p><h3>{esc(fw["name"])}</h3><p>{esc(fw["text"])}</p>')
-    e.append("<ol>" + "".join(f"<li>{esc(s)}</li>" for s in fw["steps"]) + "</ol>")
-    e.append(f'<label class="confirm"><input type="checkbox" data-confirm="{fw["id"]}"> <span>This is {esc(fw["board_check"])}.</span></label>')
-    for o in options:
-        e.append(f'<div class="option"><div><h4>{esc(o["label"])} <span>{esc(o["version"])}</span></h4>')
-        if o["state"]:
-            e.append(f'<p class="state">{esc(o["state"])}</p>')
-        e.append(f'<p>{esc(o["note"])}</p></div>')
-        e.append(f'<esp-web-install-button manifest="{esc(o["manifest"])}"><button slot="activate" class="go" data-for="{fw["id"]}" disabled>Flash<span class="vh"> {esc(fw["name"])} {esc(o["version"])}, {esc(o["label"].lower())}</span></button>'
-                 '<span slot="unsupported" class="no">This browser can\'t flash</span><span slot="not-allowed" class="no">Needs HTTPS</span></esp-web-install-button>')
-        rows = "".join(f'<tr><td>{hex(at)}</td><td><a href="{esc(o["folder"])}/{esc(n)}" download>{esc(n)}</a></td><td>{size(s)}</td><td><code title="{h}">{h[:12]}</code></td></tr>' for n, at, s, h in o["files"])
-        e.append(f'<details><summary>Files and addresses</summary><div class="scroll"><table><tr><th>Address</th><th>File</th><th>Size</th><th>SHA-256</th></tr>{rows}</table></div></details></div>')
-    if several and fw.get("warn_untested"):
+    e.append(f'<p class="small"><a href="{readme}">Manual and source</a></p></div>')
+    if fw.get("image"):
+        e.append(f'<img class="shot" {picture(fw["repo"], fw["image"], fw["id"])} alt="{esc(fw.get("image_alt", fw["name"] + " running"))}" loading="lazy">')
+    e.append('</div><ol class="steps">')
+    question = fw.get("question", "Choose a version") if many else "What you get"
+    e.append(f'<li><h4>{esc(question)}</h4>')
+    if many:
+        e.append(f'<fieldset><legend class="vh">{esc(question)}</legend>')
+    for n, o in enumerate(options):
+        label = f'{o["label"]} {o["version"]}' if releases_differ or not many else o["label"]
+        detail = " ".join(x for x in (f'<b>{esc(o["state"])}.</b>' if o["state"] else "", esc(o["note"])) if x)
+        if many:
+            e.append(f'<label class="choice"><input type="radio" name="{fw["id"]}" value="{esc(o["manifest"])}"{" checked" if n == 0 and "question" not in fw else ""}><span><strong>{esc(label)}</strong><small>{detail}</small></span></label>')
+        else:
+            e.append(f'<p class="choice"><span><strong>{esc(label)}</strong><small>{detail}</small></span></p>')
+    if many:
+        e.append("</fieldset>")
+        if not releases_differ:
+            e.append(f'<p class="small">Both install version {esc(options[0]["version"])}.</p>')
+    if releases_differ and fw.get("warn_untested"):
         e.append(f'<p class="warn">{esc(fw["warn_untested"].format(latest=options[0]["version"], tested=fw["source"]["tested_version"]))}</p>')
+    e.append(f'</li><li><h4>Connect it</h4>{steps(fw["connect"])}</li>')
+    e.append(f'<li class="do"><h4>Flash it</h4><p class="can">A window opens. Pick the port, press <b>Install</b>, leave <b>Erase device</b> unticked unless you want to wipe everything, and keep this page open until it says it is complete.</p>'
+             f'<esp-web-install-button data-fw="{fw["id"]}" manifest="{esc(options[0]["manifest"])}"><button slot="activate" class="go"{" disabled" if many and "question" in fw else ""}>Flash the {esc(device["name"])}</button>'
+             '<span slot="unsupported"></span><span slot="not-allowed" class="no">Flashing needs the https address of this page.</span></esp-web-install-button>'
+             + (f'<p class="answer can js-only"><b>Answer step 1 first.</b></p>' if many and "question" in fw else "") +
+             f'<p class="warn cannot" hidden>This browser can\'t reach USB boards. Open this page in Chrome, Edge or Firefox on a computer.</p>'
+             f'<p class="small can">Only for the {esc(device["name"])}. A different chip is refused, but another board with an <span class="nb">{fw["chip"]}</span> is not.</p></li>')
+    e.append(f'<li><h4>Then</h4>{steps(fw["after"])}</li></ol>')
+    e.append(TROUBLE)
+    rows, seen = "", set()
+    for o in options:
+        for n, at, s, h in o["files"]:
+            if (n, o["version"]) not in seen:
+                seen.add((n, o["version"]))
+                rows += f'<tr><td>{hex(at)}</td><td><a href="{esc(o["folder"])}/{esc(n)}" download>{esc(n)}</a></td><td>{size(s)}</td><td><code title="{h}">{h[:12]}</code></td></tr>'
+    e.append(f'<details><summary>Files for esptool</summary><div class="scroll"><table><tr><th>Address</th><th>File</th><th>Size</th><th>SHA-256</th></tr>{rows}</table></div></details>')
     if links:
-        e.append('<div class="links">' + "".join(f'<a class="get" href="{esc(a["browser_download_url"])}">{esc(l)} <span>{size(a["size"])}</span></a>' for l, a in links) + "</div>")
-        e.append(f'<p class="small">{esc(fw["downloads_note"])}</p>')
-    e.append(f'<p class="small"><a href="{readme}">Read the manual and source</a></p></div></article>')
+        e.append(f'<h3 class="more">{esc(fw["downloads_title"])}</h3><p>{esc(fw["downloads_note"])}</p><div class="links">'
+                 + "".join(f'<a class="get" href="{esc(a["browser_download_url"])}">{esc(l)} <span>{size(a["size"])}</span></a>' for l, a in links) + "</div>")
+    e.append("</article>")
     return "".join(e)
+
+
+TROUBLE = """<details><summary>It didn't work</summary><dl>
+<dt>My board isn't in the list of ports</dt><dd>Try another cable, since many only charge. Then hold BOOT (G0 on a Cardputer) while you plug the board in.</dd>
+<dt>"Failed to initialize"</dt><dd>Hold BOOT, press and release RESET, let go of BOOT, and flash again. Close any other program that uses the port.</dd>
+<dt>The screen stays dark</dt><dd>Press RESET, or unplug the board and plug it back in.</dd>
+<dt>It stopped halfway</dt><dd>Nothing is broken for good. Put the board in download mode as above and flash again.</dd></dl></details>"""
 
 
 # ---------------------------------------------------------------- Cardputer Zero packages
@@ -183,7 +213,7 @@ def zero_section():
         list(pool.map(get, [installs[a["pkg"]][5] for g in z["groups"] for a in g["apps"] if a["pkg"] in installs]))
     listed, out = set(z["skip"]), []
     for g in z["groups"]:
-        out.append(f'<h3 class="group">{g["name"]}</h3><div class="apps">')
+        out.append(f'<section class="group" data-group="{g["name"]}"><h3>{g["name"]}</h3><div class="apps">')
         for a in g["apps"]:
             m = installs.get(a["pkg"])
             if not m or m[1] != a["name"]:
@@ -206,13 +236,19 @@ def zero_section():
                     raise SystemExit(f"{x} does not match dist/SHA256SUMS")
                 extra = f'<a class="get" href="{x}">{esc(a["extra"]["label"])} <span>{size(len(xdata))}</span></a>'
             store = {"also in the store": "In the store", "only here": "Only here"}.get(status, status[0].upper() + status[1:])
-            out.append(f'<article class="app"><img {img} alt="{esc(a["name"])} on the Cardputer Zero" loading="lazy"><h4>{esc(a["name"])} <span>{esc(version)}</span></h4>'
-                       f'<p>{esc(blurbs.get(a["name"], ""))}</p><p class="small">{esc(store)}. <a href="https://github.com/{OWNER}/{z["repo"]}/tree/HEAD/{a["dir"]}#readme">Manual<span class="vh"> for {esc(a["name"])}</span></a></p>'
+            out.append(f'<article class="app"><img {img} alt="{esc(a["name"])} on the Cardputer Zero" loading="lazy"><div class="about"><h4>{esc(a["name"])} <span>{esc(version)}</span></h4>'
+                       f'<p>{esc(blurbs.get(a["name"], ""))}</p></div><p class="small">{esc(store)}. <a href="https://github.com/{OWNER}/{z["repo"]}/tree/HEAD/{a["dir"]}#readme">Manual<span class="vh"> for {esc(a["name"])}</span></a></p>'
                        f'<div class="links"><button class="copy" data-copy="{esc(command)}">Copy command<span class="vh"> for {esc(a["name"])}</span></button><a class="get" href="{esc(url)}">.deb <span>{size(len(data))}</span></a>{extra}</div></article>')
-        out.append("</div>")
+        out.append("</div></section>")
     for pkg in installs.keys() - listed:
         print(f"::warning::{pkg} is in the cardputer-zero-apps README but not in catalog.json, so the site doesn't list it")
-    return "".join(out), sum(len(g["apps"]) for g in z["groups"])
+    count = sum(len(g["apps"]) for g in z["groups"])
+    chips = "".join(f'<label><input type="radio" name="group" value="{v}"{" checked" if not v else ""}><span>{l}</span></label>' for v, l in [("", "All")] + [(g["name"], g["name"]) for g in z["groups"]])
+    how = ("<ol class=\"steps\"><li><h4>Copy an app's command</h4><p>Press <b>Copy command</b> on the app you want.</p></li>"
+           "<li><h4>Paste it on the Cardputer Zero</h4><p>Open a terminal on the Zero, or connect to it with SSH, and paste. The same command updates an older version.</p></li>"
+           "<li><h4>Open the app</h4><p>It is now in the Zero's app list. Apps marked \"In the store\" can also be installed from the store app.</p></li></ol>")
+    tools = f'<div class="find js-only"><input type="search" id="q" placeholder="Search {count} apps" aria-label="Search the apps"><fieldset><legend class="vh">Kind of app</legend>{chips}</fieldset></div><p id="none" hidden>No app matches. Try another word.</p>'
+    return how + tools + "".join(out), count
 
 
 def remarkable_section():
@@ -221,10 +257,10 @@ def remarkable_section():
     links = "".join(f'<a class="get" href="{esc(a["browser_download_url"])}">{esc(x["label"])} <span>{size(a["size"])}</span></a>'
                     for x in r["assets"] for a in [asset(rel, x["asset"])])
     url = f"https://github.com/{OWNER}/{r['repo']}"
-    return (f'<article class="fw"><img class="shot" {picture(r["repo"], r["image"], "rm2")} alt="Home screen widgets on a reMarkable 2" loading="lazy"><div class="body">'
-            f'<p class="board">reMarkable 2</p><h3>{esc(r["name"])} <span>{esc(rel["tag_name"].lstrip("v"))}</span></h3><p>{esc(r["text"])}</p>'
+    return (f'<article class="fw"><div class="intro"><div><h3>{esc(r["name"])} <span>{esc(rel["tag_name"].lstrip("v"))}</span></h3><p>{esc(r["text"])}</p></div>'
+            f'<img class="shot" {picture(r["repo"], r["image"], "rm2")} alt="Home screen widgets on a reMarkable 2" loading="lazy"></div>'
             f'<p class="warn">Read <a href="{url}#before-you-install">Before you install</a> first: it changes the tablet\'s own software, and the README lists what has and hasn\'t been tested on one.</p>'
-            f'<div class="links">{links}</div></div></article>')
+            f'<div class="links">{links}</div></article>')
 
 
 def main():
@@ -235,15 +271,30 @@ def main():
     shutil.copytree(ROOT / "site", OUT, ignore=shutil.ignore_patterns("page.html"))
     (OUT / "img").mkdir()
     firmware = [f for f in CAT["firmware"] if pio or f["source"]["kind"] != "pio"]
-    cards = "".join(firmware_card(f, pio) for f in firmware)
     zero, count = zero_section()
+    tiles, panels = "", ""
+    for d in CAT["devices"]:
+        mine = [f for f in firmware if f["device"] == d["id"]]
+        source = [x for x in CAT["source_only"] if x["device"] == d["id"]]
+        body = "".join(firmware_card(f, pio, d) for f in mine)
+        what = ", ".join(f["name"] for f in mine)
+        verb = "Flash from here" if mine else ""
+        if d["id"] == CAT["zero"]["device"]:
+            body, what, verb = zero, f"{count} apps", "Install"
+        if d["id"] == CAT["remarkable"]["device"]:
+            body, what, verb = remarkable_section(), CAT["remarkable"]["name"], "Download"
+        if source:
+            body += "".join(f'<div class="source"><h3>{esc(x["name"])}</h3><p>{esc(x["why"])}</p><p><a href="https://github.com/{OWNER}/{x["repo"]}">Source on GitHub</a></p></div>' for x in source)
+            if not what:
+                what, verb = f"{len(source)} apps", "Source only for now"
+        if not body:
+            continue
+        tiles += (f'<li><a class="tile" href="#{d["id"]}"><img src="art/{d["art"]}.svg" alt="" width="160" height="100"><strong>{esc(d["name"])}</strong>'
+                  f'<span class="hint">{esc(d["hint"])}</span><span class="what">{esc(what)}</span><span class="verb">{verb}</span></a></li>')
+        panels += (f'<section class="panel" id="{d["id"]}" data-title="{esc(d["name"])}"><a class="back js-only" href="#">All devices</a>'
+                   f'<div class="device"><img src="art/{d["art"]}.svg" alt="" width="160" height="100"><div><h2 tabindex="-1">{esc(d["name"])}</h2><p>{esc(d["maker"])}. {esc(d["hint"])}.</p></div></div>{body}</section>')
     page = (ROOT / "site" / "page.html").read_text()
-    for key, value in {
-        "FIRMWARE": cards, "ZERO": zero, "ZERO_COUNT": str(count), "REMARKABLE": remarkable_section(),
-        "FIRMWARE_NAV": "".join(f'<a href="#{f["id"]}">{esc(f["board"])}</a>' for f in firmware),
-        "SOURCE_ONLY": "".join(f'<li><a href="https://github.com/{OWNER}/{s["repo"]}">{esc(s["name"])}</a><p>{esc(s["why"])}</p></li>' for s in CAT["source_only"]),
-        "DATE": time.strftime("%-d %B %Y", time.gmtime()), "OWNER": OWNER,
-    }.items():
+    for key, value in {"TILES": tiles, "PANELS": panels, "DATE": time.strftime("%-d %B %Y", time.gmtime()), "OWNER": OWNER}.items():
         page = page.replace("{{" + key + "}}", value)
     assert "{{" not in page
     (OUT / "index.html").write_text(page)

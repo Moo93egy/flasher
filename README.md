@@ -18,7 +18,8 @@ and the old site stays.
 
 ## Adding or changing an app
 
-Edit `catalog.json`. Only what is listed there appears; the build warns about packages in the `cardputer-zero-apps`
+Edit `catalog.json`. `devices` are the tiles on the first page, in order; every app names its `device`, and `site/art` has
+the drawings. A device with several apps shows them under each other. Only what is listed there appears; the build warns about packages in the `cardputer-zero-apps`
 README that are missing here (`skip` silences that). For the Sticky, set `tested_version` after trying a release on the
 device: until then the page offers the tested version beside the newest.
 
