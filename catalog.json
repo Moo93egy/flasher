@@ -285,6 +285,12 @@
       "name": "ZeroKick",
       "dir": "soccer",
       "image": "01-play.png"
+     },
+     {
+      "pkg": "zeroeleven",
+      "name": "Zero Eleven",
+      "dir": "zero-eleven",
+      "image": "01-play.png"
      }
     ]
    },
